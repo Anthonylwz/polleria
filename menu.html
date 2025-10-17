@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Menú - La Chacra</title>
+  <style>
+    :root {
+      --gold-color: #d4af37;
+      --dark-color: #333;
+      --light-color: #ffffff;
+      --green-whatsapp: #25D366;
+      --red-accent: #ff3333;
+      --shadow-light: 0 2px 10px rgba(0, 0, 0, 0.1);
+      --shadow-medium: 0 5px 20px rgba(0, 0, 0, 0.15);
+    }
+    
+    body {
+      margin: 0;
+      background: #f4f4f4;
+      font-family: Arial, sans-serif;
+      color: var(--dark-color);
+    }
+    
+    /* Logo */
+    .logo {
+      position: fixed;
+      top: 15px;
+      left: 20px;
+      z-index: 1001;
+    }
+    .logo img {
+      height: 70px;
+      width: auto;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+      cursor: pointer;
+    }
+    
+    /* Menú superior */
+    .menu {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 20px;
+      z-index: 1001;
+    }
+
+    .menu a, .menu button {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid var(--gold-color);
+      color: var(--dark-color);
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-light);
+    }
+
+    .menu a:hover, .menu button:hover {
+      background: var(--gold-color);
+      color: var(--light-color);
+      transform: scale(1.05);
+    }
+    
+    /* Dropdown */
+    .dropdown { position: relative; }
+    .dropdown-content {
+      position: absolute;
+      top: 60px; left: 50%;
+      transform: translateX(-50%) scaleY(0);
+      transform-origin: top;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--gold-color);
+      border-radius: 10px; padding: 15px;
+      display: flex; gap: 10px; z-index: 1002;
+      opacity: 0; visibility: hidden;
+      transition: all 0.4s ease;
+      box-shadow: var(--shadow-medium);
+    }
+    .dropdown-content a img {
+      width: 120px; height: 120px;
+      object-fit: contain; border-radius: 8px;
+      transition: transform 0.3s ease;
+      border: 2px solid transparent;
+    }
+    .dropdown-content a img:hover {
+      transform: scale(1.1);
+      border-color: var(--gold-color);
+    }
+    .dropdown-content.show {
+      opacity: 1; visibility: visible;
+      transform: translateX(-50%) scaleY(1);
+    }
+    
+    /* Carrito */
+    .cart-container { position: fixed; top: 20px; right: 20px; z-index: 1003; }
+    .cart-icon {
+      position: relative;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid var(--gold-color);
+      border-radius: 50%; width: 50px; height: 50px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-light);
+    }
+    .cart-icon:hover { background: var(--gold-color); transform: scale(1.05); }
+    .cart-icon i { font-size: 24px; color: var(--dark-color); transition: color 0.3s ease;}
+    .cart-icon:hover i { color: var(--light-color); }
+    .cart-count {
+      position: absolute; top: -5px; right: -5px;
+      background: var(--red-accent); color: white;
+      border-radius: 50%; width: 20px; height: 20px;
+      font-size: 12px; display: flex; align-items: center;
+      justify-content: center; font-weight: bold;
+    }
+    .cart-panel {
+      position: absolute; top: 60px; right: 0; width: 380px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px); border: 2px solid var(--gold-color);
+      border-radius: 10px; padding: 15px; color: var(--dark-color);
+      display: none; flex-direction: column;
+      box-shadow: var(--shadow-medium);
+    }
+    .cart-panel.show { display: flex; }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--gold-color); padding-bottom: 10px; }
+    .cart-header h3 { margin: 0; color: var(--gold-color); }
+    .close-cart { background: none; border: none; color: var(--dark-color); font-size: 20px; cursor: pointer; transition: color 0.3s; }
+    .close-cart:hover { color: var(--gold-color); }
+    .cart-items { max-height: 300px; overflow-y: auto; margin-bottom: 15px; }
+    .cart-items::-webkit-scrollbar { width: 8px; }
+    .cart-items::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); border-radius: 4px; }
+    .cart-items::-webkit-scrollbar-thumb { background: var(--gold-color); border-radius: 4px; }
+    
+    .cart-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
+    .cart-item-img {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-right: 12px;
+    }
+    .cart-item-details { flex-grow: 1; }
+    .cart-item-name { font-weight: bold; margin-bottom: 5px; }
+    .cart-item-price { color: var(--gold-color); font-size: 0.9rem; }
+    .cart-item-actions { display: flex; align-items: center; }
+    .quantity-btn { background: rgba(0, 0, 0, 0.05); border: 1px solid var(--gold-color); color: var(--dark-color); width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; transition: all 0.2s; }
+    .quantity-btn:hover { background: var(--gold-color); color: var(--light-color); }
+    .quantity-value { margin: 0 8px; min-width: 20px; text-align: center; }
+    .remove-item { background: none; border: none; color: var(--red-accent); cursor: pointer; margin-left: 10px; transition: transform 0.2s; font-size: 1.1rem; }
+    .remove-item:hover { transform: scale(1.2); }
+
+    .cart-total { display: flex; justify-content: space-between; font-weight: bold; font-size: 18px; margin-bottom: 15px; padding-top: 10px; border-top: 1px solid var(--gold-color); }
+    .cart-actions { display: flex; gap: 10px; }
+    .cart-btn { flex: 1; padding: 10px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    .continue-shopping { background: transparent; border: 1px solid var(--gold-color); color: var(--gold-color); }
+    .checkout-btn { background: var(--gold-color); color: var(--light-color); }
+    .continue-shopping:hover { background: rgba(212, 175, 55, 0.1); }
+    .checkout-btn:hover { background: #f1c85f; transform: translateY(-2px); }
+    .empty-cart { text-align: center; padding: 20px; color: #888; }
+    
+    /* WhatsApp */
+    .whatsapp-container { position: fixed; bottom: 20px; right: 20px; z-index: 1001; }
+    .whatsapp-float { background: var(--green-whatsapp); border-radius: 50%; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4); transition: all 0.3s ease; }
+    .whatsapp-float:hover { transform: scale(1.1); box-shadow: 0 6px 20px rgba(37, 211, 102, 0.6); }
+    .whatsapp-float i { color: white; font-size: 35px; }
+    .whatsapp-panel { position: absolute; bottom: 70px; right: 0; width: 300px; background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px); border: 2px solid var(--green-whatsapp); border-radius: 10px; padding: 15px; color: var(--dark-color); display: none; flex-direction: column; box-shadow: var(--shadow-medium); }
+    .whatsapp-panel.show { display: flex; }
+    .whatsapp-header { display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--green-whatsapp); padding-bottom: 10px; }
+    .whatsapp-header i { font-size: 24px; color: var(--green-whatsapp); margin-right: 10px; }
+    .whatsapp-header h3 { margin: 0; color: var(--green-whatsapp); }
+    .whatsapp-info p { margin: 5px 0; font-size: 14px; }
+    .whatsapp-actions { display: flex; flex-direction: column; gap: 10px; }
+    .whatsapp-btn { padding: 10px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .whatsapp-chat { background: var(--green-whatsapp); color: white; }
+    .whatsapp-call { background: transparent; border: 1px solid var(--green-whatsapp); color: var(--green-whatsapp); }
+    .whatsapp-chat:hover { background: #1da851; transform: translateY(-2px); }
+    .whatsapp-call:hover { background: rgba(37, 211, 102, 0.1); }
+    .whatsapp-hours { margin-top: 10px; font-size: 12px; text-align: center; color: #888; }
+    .whatsapp-status { position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; background: var(--green-whatsapp); border: 2px solid var(--light-color); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .whatsapp-status.online { background: var(--green-whatsapp); }
+    .whatsapp-status.offline { background: var(--red-accent); }
+
+    /* Estilos para la página de menú */
+    .main-container {
+      padding-top: 120px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .category-section {
+      margin-bottom: 60px;
+    }
+
+    .category-title {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--dark-color);
+      text-align: center;
+      margin-bottom: 30px;
+      position: relative;
+    }
+
+    .category-title::after {
+      content: '';
+      display: block;
+      width: 100px;
+      height: 4px;
+      background: var(--gold-color);
+      margin: 10px auto;
+      border-radius: 2px;
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+    }
+
+    .product-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--gold-color);
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: var(--shadow-light);
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-card:hover {
+      transform: translateY(-10px);
+      box-shadow: var(--shadow-medium);
+    }
+
+    .product-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+
+    .product-info {
+      padding: 20px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-name {
+      font-size: 1.3rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: var(--dark-color);
+    }
+
+    .product-description {
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 15px;
+      flex-grow: 1;
+    }
+
+    .product-price {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--gold-color);
+      margin-bottom: 15px;
+    }
+
+    .product-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex-grow: 1;
+    }
+
+    .btn-add-cart {
+      background: var(--gold-color);
+      color: var(--light-color);
+    }
+
+    .btn-add-cart:hover {
+      background: #f1c85f;
+      transform: translateY(-2px);
+    }
+
+    .btn-detail {
+      background: transparent;
+      border: 1px solid var(--gold-color);
+      color: var(--gold-color);
+      text-decoration: none;
+    }
+
+    .btn-detail:hover {
+      background: rgba(212, 175, 55, 0.1);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .menu { display: none; }
+      .products-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="logo">
+    <a href="index.html"><img src="imagenes/logo.png" alt="La Chacra - Pollos / Parrillas"></a>
+  </div>
+
+  <div class="menu">
+    <a href="index.html">INICIO</a>
+    <a href="ubicacion.html">UBICACIÓN</a>
+  </div>
+
+  <div class="cart-container">
+    <div class="cart-icon" id="cartIcon">
+      <i class="fas fa-shopping-cart"></i>
+      <span class="cart-count" id="cartCount">0</span>
+    </div>
+    <div class="cart-panel" id="cartPanel">
+      <div class="cart-header">
+        <h3>Tu Carrito</h3>
+        <button class="close-cart" id="closeCart">&times;</button>
+      </div>
+      <div class="cart-items" id="cartItems">
+        <div class="empty-cart">Tu carrito está vacío</div>
+      </div>
+      <div class="cart-total">
+        <span>Total:</span>
+        <span id="cartTotal">S/ 0.00</span>
+      </div>
+      <div class="cart-actions">
+        <button class="cart-btn continue-shopping" id="continueShopping">Seguir Comprando</button>
+        <button class="cart-btn checkout-btn" id="checkoutBtn">Finalizar por WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="main-container">
+    <!-- Sección Pollos a la Brasa -->
+    <section class="category-section">
+      <h2 class="category-title">POLLOS A LA BRASA</h2>
+      <div class="products-grid">
+        <div class="product-card">
+          <img src="imagenes/polloentero.webp" alt="Pollo Entero" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Pollo Entero a la Brasa</h3>
+            <p class="product-description">Nuestro jugoso pollo entero marinado en hierbas secretas y cocido a la perfección en brasas de leña. Incluye papas fritas crocantes y ensalada fresca.</p>
+            <div class="product-price">S/ 44.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=pollo_entero" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/mostrito.webp" alt="Mostrito" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Mostrito</h3>
+            <p class="product-description">La combinación perfecta de 1/4 de pollo a la brasa con una generosa porción de arroz chaufa. Incluye papas y cremas.</p>
+            <div class="product-price">S/ 16.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=mostrito" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/mostrito.webp" alt="Mostrito 1/4 Pollo" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Mostrito 1/4 Pollo</h3>
+            <p class="product-description">La combinación perfecta de 1/4 de pollo a la brasa con una generosa porción de arroz chaufa. Incluye papas y cremas.</p>
+            <div class="product-price">S/ 16.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=mostrito_1/4" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Parrillas -->
+    <section class="category-section">
+      <h2 class="category-title">PARRILLAS</h2>
+      <div class="products-grid">
+        <div class="product-card">
+          <img src="imagenes/parillas.webp" alt="Parrilla Familiar" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Parrilla Familiar</h3>
+            <p class="product-description">Una selección premium de nuestras mejores carnes: churrasco, anticuchos, chorizo y mollejitas, acompañados de papas y choclo a la parrilla.</p>
+            <div class="product-price">S/ 24.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=parrillas" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/Chori-brasa.webp" alt="Chori-Brasa" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Chori-Brasa</h3>
+            <p class="product-description">Chorizo artesanal a la brasa con papas fritas doradas y ensalada. ¡Un clásico con nuestro toque especial!</p>
+            <div class="product-price">S/ 15.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=chori_brasa" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/Salchi-Brasa.webp" alt="Salchi-Brasa" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Salchi-Brasa</h3>
+            <p class="product-description">Trozos de hot-dog ahumado con el inconfundible sabor de la brasa, servido sobre una cama de papas fritas.</p>
+            <div class="product-price">S/ 15.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=salchi_brasa" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Salchipapas -->
+    <section class="category-section">
+      <h2 class="category-title">SALCHIPAPAS</h2>
+      <div class="products-grid">
+        <div class="product-card">
+          <img src="imagenes/Salchipapa-Simple.jpg" alt="Salchipapa Simple" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Salchipapa Simple</h3>
+            <p class="product-description">El clásico de siempre: papas fritas crujientes y hot-dog en rodajas. Ideal para calmar el antojo.</p>
+            <div class="product-price">S/ 10.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=salchipapa_simple" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/Salchipapa-Especial.webp" alt="Salchipapa Especial" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Salchipapa Especial</h3>
+            <p class="product-description">Nuestra salchipapa simple mejorada con huevo frito y queso derretido. ¡Una delicia!</p>
+            <div class="product-price">S/ 12.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=salchipapa_especial" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/salchipapa-Extrema.webp" alt="Salchipapa Extrema" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Salchipapa Extrema</h3>
+            <p class="product-description">Para los más exigentes: salchipapa con hot-dog, chorizo a la brasa, huevo y queso. ¡Un festín!</p>
+            <div class="product-price">S/ 10.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=salchipapa_extrema" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Bebidas -->
+    <section class="category-section">
+      <h2 class="category-title">BEBIDAS</h2>
+      <div class="products-grid">
+        <div class="product-card">
+          <img src="imagenes/chichamorada.jpg" alt="Chicha Morada" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Jarra de Chicha Morada</h3>
+            <p class="product-description">1 litro Refrescante chicha morada preparada de forma artesanal con maíz morado seleccionado, piña, manzana y un toque de canela y clavo.</p>
+            <div class="product-price">S/ 8.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=chicha_morada" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/limonada-americana.webp" alt="Limonada Americana" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Limonada Americana</h3>
+            <p class="product-description">1 litro Limonada clásica con un toque de jarabe de goma y hielo frappé. La compañera perfecta.</p>
+            <div class="product-price">S/ 9.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=limonada_americana" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/Maracu-Mango.jpg" alt="Jugo Maracuyá y Mango" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Jugo Maracuyá y Mango</h3>
+            <p class="product-description">1 Litro Una explosión tropical de sabores con la acidez del maracuyá y el dulzor del mango.</p>
+            <div class="product-price">S/ 12.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=maracu_mango" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/Limonada-fresa.webp" alt="Limonada Fresa" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Limonada Fresa</h3>
+            <p class="product-description">1 litro Nuestra deliciosa limonada ahora con pulpa de fresas frescas. ¡Te encantará!</p>
+            <div class="product-price">S/ 12.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=limonada_fresa" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Bebidas Calientes -->
+    <section class="category-section">
+      <h2 class="category-title">BEBIDAS CALIENTES</h2>
+      <div class="products-grid">
+        <div class="product-card">
+          <img src="imagenes/café.jpg" alt="Café Caliente" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Café Caliente</h3>
+            <p class="product-description">Café pasado recién hecho para empezar o terminar tu día.</p>
+            <div class="product-price">S/ 3.00</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=taza_cafe" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/mate.jpg" alt="Mate de Coca" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Mate de Coca</h3>
+            <p class="product-description">Infusión tradicional andina, ideal para la digestión.</p>
+            <div class="product-price">S/ 2.50</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=taza_mate" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/tazate.jpg" alt="Té Caliente" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Té Caliente</h3>
+            <p class="product-description">Un té clásico para reconfortar el alma.</p>
+            <div class="product-price">S/ 2.50</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=taza_te" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/taza-anis.jpg" alt="Anís" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Anís</h3>
+            <p class="product-description">Infusión de anís, perfecta después de una buena comida.</p>
+            <div class="product-price">S/ 2.50</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=taza_anis" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/taza-manzanilla.jpg" alt="Manzanilla" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Manzanilla</h3>
+            <p class="product-description">Infusión relajante de manzanilla para cualquier momento.</p>
+            <div class="product-price">S/ 2.50</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=taza_manzanilla" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="imagenes/taza-coca.jpg" alt="Mate de Coca" class="product-image">
+          <div class="product-info">
+            <h3 class="product-name">Mate de Coca</h3>
+            <p class="product-description">Infusión tradicional andina, ideal para la digestión.</p>
+            <div class="product-price">S/ 2.50</div>
+            <div class="product-actions">
+              <button class="btn btn-add-cart">
+                <i class="fas fa-cart-plus"></i> Agregar
+              </button>
+              <a href="detalle.html?id=taza_coca" class="btn btn-detail">
+                <i class="fas fa-info-circle"></i> Detalle
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="whatsapp-container">
+    <div class="whatsapp-float" id="whatsappFloat">
+      <i class="fab fa-whatsapp"></i>
+      <div class="whatsapp-status online"></div>
+    </div>
+    <div class="whatsapp-panel" id="whatsappPanel">
+      <div class="whatsapp-header">
+        <i class="fab fa-whatsapp"></i>
+        <h3>WhatsApp La Chacra</h3>
+      </div>
+      <div class="whatsapp-info">
+        <p>¡Hola! ¿En qué podemos ayudarte?</p>
+        <p>Estamos aquí para atender tus pedidos y consultas.</p>
+      </div>
+      <div class="whatsapp-actions">
+        <a href="https://wa.me/51902871820?text=Hola,%20me%20interesa%20realizar%20un%20pedido" class="whatsapp-btn whatsapp-chat" target="_blank">
+          <i class="fas fa-comment"></i> Enviar Mensaje
+        </a>
+        <a href="tel:+51902871820" class="whatsapp-btn whatsapp-call">
+          <i class="fas fa-phone"></i> Llamar por WhatsApp
+        </a>
+      </div>
+      <div class="whatsapp-hours">
+        <p>Horario de atención: 10:00 AM - 10:00 PM</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Base de datos de productos
+    const productsData = {
+      'pollo_entero': {
+        name: 'Pollo Entero a la Brasa',
+        price: 44.00,
+        description: 'Nuestro jugoso pollo entero marinado en hierbas secretas y cocido a la perfección en brasas de leña. Incluye papas fritas crocantes y ensalada fresca.',
+        images: ['imagenes/polloentero.webp']
+      },
+      'mostrito': {
+        name: 'Mostrito',
+        price: 16.00,
+        description: 'La combinación perfecta de 1/4 de pollo a la brasa con una generosa porción de arroz chaufa. Incluye papas y cremas.',
+        images: ['imagenes/mostrito.webp']
+      },
+      'salchi_brasa': {
+        name: 'Salchi-Brasa',
+        price: 15.00,
+        description: 'Trozos de hot-dog ahumado con el inconfundible sabor de la brasa, servido sobre una cama de papas fritas.',
+        images: ['imagenes/Salchi-Brasa.webp']
+      },
+      'chori_brasa': {
+        name: 'Chori-Brasa',
+        price: 15.00,
+        description: 'Chorizo artesanal a la brasa con papas fritas doradas y ensalada. ¡Un clásico con nuestro toque especial!',
+        images: ['imagenes/Chori-brasa.webp']
+      },
+      'parrillas': {
+        name: 'Parrilla Familiar',
+        price: 24.00,
+        description: 'Una selección premium de nuestras mejores carnes: churrasco, anticuchos, chorizo y mollejitas, acompañados de papas y choclo a la parrilla.',
+        images: ['imagenes/parillas.webp']
+      },
+      'mostrito_1/4': {
+        name: 'Mostrito 1/4 Pollo',
+        price: 16.00,
+        description: 'La combinación perfecta de 1/4 de pollo a la brasa con una generosa porción de arroz chaufa. Incluye papas y cremas.',
+        images: ['imagenes/mostrito.webp']
+      },
+      'salchipapa_simple': {
+        name: 'Salchipapa Simple',
+        price: 10.00,
+        description: 'El clásico de siempre: papas fritas crujientes y hot-dog en rodajas. Ideal para calmar el antojo.',
+        images: ['imagenes/Salchipapa-Simple.jpg']
+      },
+      'salchipapa_especial': {
+        name: 'Salchipapa Especial',
+        price: 12.00,
+        description: 'Nuestra salchipapa simple mejorada con huevo frito y queso derretido. ¡Una delicia!',
+        images: ['imagenes/Salchipapa-Especial.webp']
+      },
+      'salchipapa_extrema': {
+        name: 'Salchipapa Extrema',
+        price: 10.00,
+        description: 'Para los más exigentes: salchipapa con hot-dog, chorizo a la brasa, huevo y queso. ¡Un festín!',
+        images: ['imagenes/salchipapa-Extrema.webp']
+      },
+      'chicha_morada': {
+        name: 'Jarra de Chicha Morada',
+        price: 8.00,
+        description: '1 litro Refrescante chicha morada preparada de forma artesanal con maíz morado seleccionado, piña, manzana y un toque de canela y clavo.',
+        images: ['imagenes/chichamorada.jpg']
+      },
+      'limonada_americana': {
+        name: 'Limonada Americana',
+        price: 9.00,
+        description: '1 litro Limonada clásica con un toque de jarabe de goma y hielo frappé. La compañera perfecta.',
+        images: ['imagenes/limonada-americana.webp']
+      },
+      'maracu_mango': {
+        name: 'Jugo Maracuyá y Mango',
+        price: 12.00,
+        description: '1 Litro Una explosión tropical de sabores con la acidez del maracuyá y el dulzor del mango.',
+        images: ['imagenes/Maracu-Mango.jpg']
+      },
+      'limonada_fresa': {
+        name: 'Limonada Fresa',
+        price: 12.00,
+        description: '1 litro Nuestra deliciosa limonada ahora con pulpa de fresas frescas. ¡Te encantará!',
+        images: ['imagenes/Limonada-fresa.webp']
+      },
+      'taza_cafe': { 
+        name: 'Café Caliente', 
+        price: 3.00, 
+        description: 'Café pasado recién hecho para empezar o terminar tu día.', 
+        images: ['imagenes/café.jpg'] 
+      },
+      'taza_mate': { 
+        name: 'Mate de Coca', 
+        price: 2.50, 
+        description: 'Infusión tradicional andina, ideal para la digestión.', 
+        images: ['imagenes/mate.jpg'] 
+      },
+      'taza_te': { 
+        name: 'Té Caliente', 
+        price: 2.50, 
+        description: 'Un té clásico para reconfortar el alma.', 
+        images: ['imagenes/tazate.jpg'] 
+      },
+      'taza_anis': { 
+        name: 'Anís', 
+        price: 2.50, 
+        description: 'Infusión de anís, perfecta después de una buena comida.', 
+        images: ['imagenes/taza-anis.jpg'] 
+      },
+      'taza_manzanilla': { 
+        name: 'Manzanilla', 
+        price: 2.50, 
+        description: 'Infusión relajante de manzanilla para cualquier momento.', 
+        images: ['imagenes/taza-manzanilla.jpg'] 
+      },
+      'taza_coca': { 
+        name: 'Mate de Coca', 
+        price: 2.50, 
+        description: 'Infusión tradicional andina, ideal para la digestión.', 
+        images: ['imagenes/taza-coca.jpg'] 
+      }
+    };
+
+    // Lógica del carrito
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setupSharedComponents();
+      updateCart();
+      setupAddToCartButtons();
+    });
+
+    function setupAddToCartButtons() {
+      document.querySelectorAll('.btn-add-cart').forEach(button => {
+        button.addEventListener('click', (e) => {
+          const productCard = e.currentTarget.closest('.product-card');
+          const productName = productCard.querySelector('.product-name').textContent;
+          const productPrice = parseFloat(productCard.querySelector('.product-price').textContent.replace('S/ ', ''));
+          const productImage = productCard.querySelector('.product-image').src;
+          
+          addItem(productName, productPrice, 1, productImage);
+          
+          const cartIconEl = document.getElementById('cartIcon');
+          cartIconEl.style.transform = 'scale(1.2)';
+          setTimeout(() => cartIconEl.style.transform = 'scale(1)', 300);
+        });
+      });
+    }
+
+    function setupSharedComponents() {
+      const dropdownBtn = document.getElementById("dropdownBtn");
+      const dropdownContent = document.getElementById("dropdownContent");
+      dropdownBtn.addEventListener("click", () => dropdownContent.classList.toggle("show"));
+      window.addEventListener("click", e => {
+        if (!e.target.matches("#dropdownBtn")) dropdownContent.classList.remove("show");
+      });
+
+      const cartIcon = document.getElementById("cartIcon");
+      const cartPanel = document.getElementById("cartPanel");
+      const closeCart = document.getElementById("closeCart");
+      const continueShopping = document.getElementById("continueShopping");
+      cartIcon.addEventListener("click", () => cartPanel.classList.toggle("show"));
+      closeCart.addEventListener("click", () => cartPanel.classList.remove("show"));
+      continueShopping.addEventListener("click", () => cartPanel.classList.remove("show"));
+      
+      document.getElementById("checkoutBtn").addEventListener("click", () => {
+        const message = generateWhatsAppMessage();
+        if (message) {
+          const phoneNumber = "51902871820";
+          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
+          window.open(whatsappUrl, '_blank');
+          cart = [];
+          updateCart();
+          cartPanel.classList.remove("show");
+        }
+      });
+
+      const whatsappFloat = document.getElementById("whatsappFloat");
+      const whatsappPanel = document.getElementById("whatsappPanel");
+      whatsappFloat.addEventListener("click", () => whatsappPanel.classList.toggle("show"));
+      window.addEventListener("click", e => {
+        if (!e.target.closest('.whatsapp-container')) whatsappPanel.classList.remove("show");
+      });
+      updateWhatsAppStatus();
+      setInterval(updateWhatsAppStatus, 60000);
+    }
+
+    function updateCart() {
+      localStorage.setItem('cart', JSON.stringify(cart));
+      const cartItems = document.getElementById("cartItems");
+      const cartCount = document.getElementById("cartCount");
+      const cartTotal = document.getElementById("cartTotal");
+
+      cartItems.innerHTML = '';
+      cartCount.textContent = cart.reduce((total, item) => total + item.quantity, 0);
+      
+      if (cart.length === 0) {
+        cartItems.innerHTML = '<div class="empty-cart">Tu carrito está vacío</div>';
+        cartTotal.textContent = 'S/ 0.00';
+        return;
+      }
+      
+      let total = 0;
+      cart.forEach((item, index) => {
+        total += item.price * item.quantity;
+        const cartItem = document.createElement('div');
+        cartItem.className = 'cart-item';
+        cartItem.innerHTML = `
+          <img src="${item.image}" alt="${item.name}" class="cart-item-img">
+          <div class="cart-item-details">
+            <div class="cart-item-name">${item.name}</div>
+            <div class="cart-item-price">S/ ${item.price.toFixed(2)}</div>
+          </div>
+          <div class="cart-item-actions">
+            <button class="quantity-btn minus" data-index="${index}">-</button>
+            <span class="quantity-value">${item.quantity}</span>
+            <button class="quantity-btn plus" data-index="${index}">+</button>
+            <button class="remove-item" data-index="${index}"><i class="fas fa-trash"></i></button>
+          </div>
+        `;
+        cartItems.appendChild(cartItem);
+      });
+      cartTotal.textContent = `S/ ${total.toFixed(2)}`;
+      
+      document.querySelectorAll('.cart-item .minus').forEach(btn => btn.addEventListener('click', e => decreaseQuantity(parseInt(e.currentTarget.dataset.index))));
+      document.querySelectorAll('.cart-item .plus').forEach(btn => btn.addEventListener('click', e => increaseQuantity(parseInt(e.currentTarget.dataset.index))));
+      document.querySelectorAll('.cart-item .remove-item').forEach(btn => btn.addEventListener('click', e => removeItem(parseInt(e.currentTarget.dataset.index))));
+    }
+
+    function addItem(name, price, quantity = 1, image) {
+      const existingItem = cart.find(item => item.name === name);
+      if (existingItem) {
+        existingItem.quantity += quantity;
+      } else {
+        cart.push({ name, price, quantity, image });
+      }
+      updateCart();
+    }
+
+    function increaseQuantity(index) { cart[index].quantity += 1; updateCart(); }
+    function decreaseQuantity(index) {
+      if (cart[index].quantity > 1) {
+        cart[index].quantity -= 1;
+      } else {
+        cart.splice(index, 1);
+      }
+      updateCart();
+    }
+    function removeItem(index) { cart.splice(index, 1); updateCart(); }
+
+    function generateWhatsAppMessage() {
+      if (cart.length === 0) {
+        alert("Tu carrito está vacío.");
+        return null;
+      }
+      let message = "¡Hola! Me gustaría realizar el siguiente pedido:\n\n";
+      cart.forEach(item => {
+        message += `• ${item.name} x${item.quantity} - S/ ${(item.price * item.quantity).toFixed(2)}\n`;
+      });
+      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      message += `\n*Total: S/ ${total.toFixed(2)}*\n\nPor favor, confirmen mi pedido. ¡Gracias!`;
+      return encodeURIComponent(message);
+    }
+
+    function updateWhatsAppStatus() {
+      const now = new Date();
+      const hour = now.getHours();
+      const statusElement = document.querySelector('.whatsapp-status');
+      if (hour >= 10 && hour < 22) {
+        if(statusElement.classList.contains('offline')) {
+            statusElement.classList.replace('offline', 'online');
+        } else {
+            statusElement.classList.add('online');
+        }
+      } else {
+        if(statusElement.classList.contains('online')) {
+            statusElement.classList.replace('online', 'offline');
+        } else {
+            statusElement.classList.add('offline');
+        }
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>La Chacra  </title>
+  <style>
+    :root {
+      --gold-color: #d4af37;
+      --dark-color: #333;
+      --light-color: #ffffff;
+      --green-whatsapp: #25D366; /* Añadido de detalle.html */
+      --red-accent: #ff3333; /* Añadido de detalle.html */
+      --shadow-light: 0 2px 10px rgba(0, 0, 0, 0.1);
+      --shadow-medium: 0 5px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+      margin: 0;
+      background: #ffffff;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* Contenedor de platos 3D */
+    #platos-container {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      perspective: 800px;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    /* --- ESTILOS DEL FONDO 3D DE MADKAT --- */
+    .plato {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      cursor: pointer;
+      will-change: transform, opacity;
+      border-radius: 12px;
+      transition: transform 0.1s linear, box-shadow 0.3s;
+      backface-visibility: hidden;
+    }
+    .plato:hover {
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      transform: scale(1.05); /* Usando la escala de madkat */
+    }
+    .plato.hidden { 
+        /* CORRECCIÓN: Solamente ocultar el plato sin manipular la propiedad 'transform' para que siga el movimiento */
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none; /* Asegura que no se pueda interactuar */
+    }
+
+    /* Logo */
+    .logo { position: fixed; top: 15px; left: 20px; z-index: 1001; }
+    .logo img { height: 70px; width: auto; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3)); }
+
+    /* Contenedor del Menú Centrado */
+    .menu-container {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        z-index: 1000;
+    }
+
+    .menu { display: flex; align-items: center; gap: 20px; }
+    .menu a, .menu button {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid var(--gold-color);
+      color: var(--dark-color);
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-light);
+    }
+    .menu a:hover, .menu button:hover {
+      background: var(--gold-color);
+      color: var(--light-color);
+      transform: scale(1.05);
+    }
+
+    /* Dropdown categorías */
+    .dropdown { position: relative; }
+    .dropdown-content {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) scaleY(0);
+      transform-origin: top;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--gold-color);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      gap: 10px;
+      z-index: 4;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.4s ease;
+      box-shadow: var(--shadow-medium);
+    }
+    .dropdown-content a img {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+      border-radius: 8px;
+      transition: transform 0.3s ease;
+      border: 2px solid transparent;
+    }
+    .dropdown-content a img:hover {
+      transform: scale(1.1);
+      border-color: var(--gold-color);
+    }
+    .dropdown-content.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) scaleY(1);
+    }
+
+    /* Buscador Desplegable */
+    .search-wrapper { 
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+    }
+    .search-container {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid var(--gold-color);
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-light);
+      transition: all 0.4s ease-in-out;
+      cursor: pointer;
+      height: 50px;
+      width: 50px;
+      overflow: hidden;
+    }
+    
+    #search-icon {
+        font-size: 20px;
+        color: var(--dark-color);
+        min-width: 50px;
+        text-align: center;
+        transition: color 0.3s;
+    }
+
+    #searchInput {
+      border: none; background: transparent;
+      padding: 0;
+      font-size: 16px; color: var(--dark-color);
+      outline: none;
+      width: 0px;
+      transition: all 0.4s ease-in-out;
+      padding-left: 10px;
+    }
+
+    .search-container.active {
+        width: 300px;
+        border-radius: 10px;
+        cursor: default;
+        box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+    }
+    .search-container.active #searchInput {
+        width: 250px;
+        padding-right: 15px;
+    }
+    .search-container.active #search-icon:hover { color: var(--gold-color); }
+
+    /* Panel de Sugerencias con Imágenes */
+    #suggestions-panel {
+        position: absolute;
+        top: 120%;
+        right: 0;
+        width: 350px;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(10px);
+        border: 2px solid var(--gold-color);
+        border-radius: 10px;
+        box-shadow: var(--shadow-medium);
+        max-height: 400px;
+        overflow-y: auto;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: all 0.3s ease;
+        z-index: 999;
+    }
+    #suggestions-panel.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+    .suggestion-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 15px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        border-bottom: 1px solid #f0f0f0;
+        text-decoration: none;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background-color: rgba(212, 175, 55, 0.1); }
+    .suggestion-img {
+        width: 60px;
+        height: 60px;
+        border-radius: 8px;
+        object-fit: cover;
+        margin-right: 15px;
+    }
+    .suggestion-info {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+    .suggestion-name { font-weight: bold; color: var(--dark-color); }
+    .suggestion-price { color: var(--gold-color); font-size: 0.9em; margin-top: 4px; }
+    
+    /* --- INICIO: ESTILOS DE WHATSAPP AÑADIDOS --- */
+    .whatsapp-container { position: fixed; bottom: 20px; right: 20px; z-index: 1001; }
+    .whatsapp-float { background: var(--green-whatsapp); border-radius: 50%; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4); transition: all 0.3s ease; }
+    .whatsapp-float:hover { transform: scale(1.1); box-shadow: 0 6px 20px rgba(37, 211, 102, 0.6); }
+    .whatsapp-float i { color: white; font-size: 35px; }
+    .whatsapp-panel { position: absolute; bottom: 70px; right: 0; width: 300px; background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px); border: 2px solid var(--green-whatsapp); border-radius: 10px; padding: 15px; color: var(--dark-color); display: none; flex-direction: column; box-shadow: var(--shadow-medium); }
+    .whatsapp-panel.show { display: flex; }
+    .whatsapp-header { display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--green-whatsapp); padding-bottom: 10px; }
+    .whatsapp-header i { font-size: 24px; color: var(--green-whatsapp); margin-right: 10px; }
+    .whatsapp-header h3 { margin: 0; color: var(--green-whatsapp); }
+    .whatsapp-info p { margin: 5px 0; font-size: 14px; }
+    .whatsapp-actions { display: flex; flex-direction: column; gap: 10px; }
+    .whatsapp-btn { padding: 10px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .whatsapp-chat { background: var(--green-whatsapp); color: white; }
+    .whatsapp-call { background: transparent; border: 1px solid var(--green-whatsapp); color: var(--green-whatsapp); }
+    .whatsapp-chat:hover { background: #1da851; transform: translateY(-2px); }
+    .whatsapp-call:hover { background: rgba(37, 211, 102, 0.1); }
+    .whatsapp-hours { margin-top: 10px; font-size: 12px; text-align: center; color: #888; }
+    .whatsapp-status { position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; background: var(--green-whatsapp); border: 2px solid var(--light-color); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .whatsapp-status.online { background: var(--green-whatsapp); }
+    .whatsapp-status.offline { background: var(--red-accent); }
+    /* --- FIN: ESTILOS DE WHATSAPP AÑADIDOS --- */
+  </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  
+  <div id="platos-container"></div>
+
+  <div class="logo">
+    <img src="imagenes/logo.png" alt="La Chacra - Pollos / Parrillas">
+  </div>
+
+  <div class="menu-container">
+    <div class="menu">
+      <a href="index.html">INICIO</a>
+      <a href="menu.html">MENÚ</a>
+      <a href="ubicacion.html">UBICACIÓN</a>
+    </div>
+  </div>
+  
+  <div class="search-wrapper">
+    <div class="search-container" id="searchContainer">
+      <input type="text" id="searchInput" placeholder="Buscar plato...">
+      <i class="fas fa-search" id="search-icon"></i>
+    </div>
+    <div id="suggestions-panel"></div>
+  </div>
+
+  <div class="whatsapp-container">
+    <div class="whatsapp-float" id="whatsappFloat">
+      <i class="fab fa-whatsapp"></i>
+      <div class="whatsapp-status online"></div>
+    </div>
+    <div class="whatsapp-panel" id="whatsappPanel">
+      <div class="whatsapp-header">
+        <i class="fab fa-whatsapp"></i>
+        <h3>WhatsApp La Chacra</h3>
+      </div>
+      <div class="whatsapp-info">
+        <p>¡Hola! ¿En qué podemos ayudarte?</p>
+        <p>Estamos aquí para atender tus pedidos y consultas.</p>
+      </div>
+      <div class="whatsapp-actions">
+        <a href="https://wa.me/51902871820?text=Hola,%20me%20interesa%20realizar%20un%20pedido" class="whatsapp-btn whatsapp-chat" target="_blank">
+          <i class="fas fa-comment"></i> Enviar Mensaje
+        </a>
+        <a href="tel:+51902871820" class="whatsapp-btn whatsapp-call">
+          <i class="fas fa-phone"></i> Llamar por WhatsApp
+        </a>
+      </div>
+      <div class="whatsapp-hours">
+        <p>Horario de atención: 10:00 AM - 10:00 PM</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    const container = document.getElementById("platos-container");
+
+    const productsData = {
+      'pollo_entero': { name: 'Pollo Entero a la Brasa', price: 44.00, src: 'imagenes/polloentero.webp' },
+      'mostrito': { name: 'Mostrito', price: 16.00, src: 'imagenes/mostrito.webp' },
+      'salchi_brasa': { name: 'Salchi-Brasa', price: 15.00, src: 'imagenes/Salchi-Brasa.webp' },
+      'chori_brasa': { name: 'Chori-Brasa', price: 15.00, src: 'imagenes/Chori-brasa.webp' },
+      'parrillas': { name: 'Parrilla Familiar', price: 24.00, src: 'imagenes/parillas.webp' },
+      'mostrito_1/4': { name: 'Mostrito 1/4 Pollo', price: 16.00, src: 'imagenes/mostrito.webp' },
+      'salchipapa_simple': { name: 'Salchipapa Simple', price: 10.00, src: 'imagenes/Salchipapa-Simple.jpg' },
+      'salchipapa_especial': { name: 'Salchipapa Especial', price: 12.00, src: 'imagenes/Salchipapa-Especial.webp' },
+      'salchipapa_extrema': { name: 'Salchipapa Extrema', price: 10.00, src: 'imagenes/salchipapa-Extrema.webp' },
+      'chicha_morada': { name: 'Jarra de Chicha Morada', price: 8.00, src: 'imagenes/chichamorada.jpg' },
+      'limonada_americana': { name: 'Limonada Americana', price: 9.00, src: 'imagenes/limonada-americana.webp' },
+      'maracu_mango': { name: 'Jugo Maracuyá y Mango', price: 12.00, src: 'imagenes/Maracu-Mango.jpg' },
+      'limonada_fresa': { name: 'Limonada Fresa', price: 12.00, src: 'imagenes/Limonada-fresa.webp' },
+      'gaseosas': { name: 'Gaseosa 1.5L', price: 9.00, src: 'imagenes/gaseosas.jpg' },
+      'gaseosas_personales': { name: 'Gordita', price: 5.00, src: 'imagenes/Gaseosas-personales.jpg' },
+      'taza_cafe': { name: 'Café Caliente', price: 3.00, src: 'imagenes/café.jpg' },
+      'taza_mate': { name: 'Mate de Coca', price: 2.50, src: 'imagenes/mate.jpg' },
+      'taza_te': { name: 'Té Caliente', price: 2.50, src: 'imagenes/tazate.jpg' },
+      'taza_anis': { name: 'Anís', price: 2.50, src: 'imagenes/taza-anis.jpg' },
+      'taza_manazanilla': { name: 'Manzanilla', price: 2.50, src: 'imagenes/taza-manzanilla.jpg' },
+      'taza_coca': { name: 'Mate de Coca', price: 2.50, src: 'imagenes/taza-coca.jpg' },
+      'chaufa_pollo': { name: 'Chaufa de Pollo', price: 10.00, src: 'imagenes/chaufadepollo.webp' },
+    };
+
+    // --- INICIO: SCRIPT DEL FONDO 3D DE MADKAT ---
+    const baseSpeed = 2.0;
+    let scrollSpeed = 0;
+    const scrollMultiplier = 0.1;
+    const scrollFriction = 0.90;
+
+    window.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      scrollSpeed += e.deltaY * -scrollMultiplier;
+    }, { passive: false });
+
+    function randomRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function resetPlato(plato, reappearFromBehind = true) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = randomRange(window.innerWidth * 0.3, window.innerWidth * 0.8);
+
+      plato.x = Math.cos(angle) * radius;
+      plato.y = Math.sin(angle) * radius;
+      
+      plato.z = reappearFromBehind ? randomRange(8000, 10000) : -150;
+      plato.speedFactor = randomRange(0.8, 1.3);
+      plato.baseSize = randomRange(330, 370);
+    }
+
+    const elementos = Object.keys(productsData).map((id) => {
+        const platoData = productsData[id];
+        const el = document.createElement("img");
+        el.src = platoData.src;
+        el.className = "plato";
+        el.dataset.id = id; // Guardamos el ID para el buscador
+        el.addEventListener("click", () => {
+            window.location.href = `detalle.html?id=${id}`;
+        });
+        container.appendChild(el);
+
+        const angle = Math.random() * Math.PI * 2;
+        const radius = randomRange(window.innerWidth * 0.3, window.innerWidth * 0.8);
+        
+        const plato = {
+            el,
+            x: Math.cos(angle) * radius,
+            y: Math.sin(angle) * radius,
+            z: randomRange(0, 10000), // Se distribuyen en toda la profundidad
+            speedFactor: randomRange(0.8, 1.3),
+            baseSize: randomRange(330, 370)
+        };
+        
+        return plato;
+    });
+
+    function animar() {
+      scrollSpeed *= scrollFriction;
+      if (Math.abs(scrollSpeed) < 0.01) scrollSpeed = 0;
+      const totalSpeed = baseSpeed + scrollSpeed;
+
+      elementos.forEach((plato) => {
+        // CORRECCIÓN: Permitir que todos los platos se muevan, sin importar si tienen la clase 'hidden' o no.
+        // if (plato.el.classList.contains('hidden')) return; // ¡Línea eliminada!
+
+        plato.z -= totalSpeed * plato.speedFactor;
+
+        if (totalSpeed > 0 && plato.z < -100) {
+          resetPlato(plato, true);
+        } else if (totalSpeed < 0 && plato.z > 10100) {
+          resetPlato(plato, false);
+        }
+
+        const perspective = 1000;
+        const scale = perspective / (perspective + plato.z);
+        
+        // CORRECCIÓN: Si el plato está oculto, solo aplicamos la animación si la escala es positiva
+        if (scale > 0) {
+          const size = plato.baseSize * scale;
+          const opacity = plato.el.classList.contains('hidden') ? 0 : Math.min(1, scale * 4); // Controlamos opacidad en el código de animación
+          const visibility = plato.el.classList.contains('hidden') ? 'hidden' : 'visible'; // Controlamos visibilidad en el código de animación
+
+          plato.el.style.transform = `
+            translateX(-50%) translateY(-50%)
+            translate3d(${plato.x}px, ${plato.y}px, ${-plato.z}px)
+          `;
+          plato.el.style.width = `${size}px`;
+          plato.el.style.opacity = opacity;
+          plato.el.style.visibility = visibility;
+        } else {
+            plato.el.style.visibility = 'hidden';
+        }
+      });
+
+      requestAnimationFrame(animar);
+    }
+    
+    animar();
+    // --- FIN: SCRIPT DEL FONDO 3D DE MADKAT ---
+
+    // --- LÓGICA ORIGINAL DE LA CHACRA (MENÚ, BUSCADOR) ---
+    document.addEventListener("DOMContentLoaded", () => {
+      const searchContainer = document.getElementById("searchContainer");
+      const searchInput = document.getElementById("searchInput");
+      const suggestionsPanel = document.getElementById("suggestions-panel");
+      const dropdownBtn = document.getElementById("dropdownBtn");
+      const dropdownContent = document.getElementById("dropdownContent");
+      
+      dropdownBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dropdownContent.classList.toggle('show');
+      });
+
+      searchContainer.addEventListener('click', (e) => {
+        if (!searchContainer.classList.contains('active')) {
+            e.stopPropagation();
+            searchContainer.classList.add('active');
+            searchInput.focus();
+        }
+      });
+      
+      window.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-wrapper')) {
+            // Lógica de click-out para limpiar el buscador
+            if(searchContainer.classList.contains('active')) {
+                searchInput.value = '';
+                searchContainer.classList.remove('active');
+                // Esto asegura que la función de búsqueda vea un query vacío
+                searchInput.dispatchEvent(new Event('input')); 
+            }
+        }
+        if (!e.target.matches('#dropdownBtn')) {
+            if (dropdownContent.classList.contains('show')) {
+                dropdownContent.classList.remove('show');
+            }
+        }
+      });
+
+      searchInput.addEventListener("input", () => {
+        const query = searchInput.value.toLowerCase().trim();
+        suggestionsPanel.innerHTML = '';
+
+        if (query.length === 0) {
+            suggestionsPanel.classList.remove('show');
+            // Al ser query.length === 0, quitamos la clase hidden de TODOS
+            elementos.forEach(plato => plato.el.classList.remove('hidden'));
+            return;
+        }
+
+        const filteredProducts = Object.keys(productsData).filter(id => productsData[id].name.toLowerCase().includes(query));
+        
+        if (filteredProducts.length > 0) {
+            filteredProducts.forEach(id => {
+                const product = productsData[id];
+                const item = document.createElement('a');
+                item.href = `detalle.html?id=${id}`;
+                item.className = 'suggestion-item';
+                item.innerHTML = `
+                    <img src="${product.src}" alt="${product.name}" class="suggestion-img">
+                    <div class="suggestion-info">
+                        <span class="suggestion-name">${product.name}</span>
+                        <span class="suggestion-price">S/ ${product.price.toFixed(2)}</span>
+                    </div>`;
+                suggestionsPanel.appendChild(item);
+            });
+            suggestionsPanel.classList.add('show');
+        } else {
+            suggestionsPanel.classList.remove('show');
+        }
+        
+        elementos.forEach(plato => {
+            const productId = plato.el.dataset.id;
+            // Ocultamos los que NO estén en la lista de filtrados
+            plato.el.classList.toggle('hidden', !filteredProducts.includes(productId));
+        });
+      });
+
+      // --- INICIO: LÓGICA DE WHATSAPP AÑADIDA ---
+      const whatsappFloat = document.getElementById("whatsappFloat");
+      const whatsappPanel = document.getElementById("whatsappPanel");
+      whatsappFloat.addEventListener("click", () => whatsappPanel.classList.toggle("show"));
+      
+      window.addEventListener("click", e => {
+        if (!e.target.closest('.whatsapp-container')) {
+          whatsappPanel.classList.remove("show");
+        }
+      });
+      
+      function updateWhatsAppStatus() {
+        const now = new Date();
+        const hour = now.getHours();
+        const statusElement = document.querySelector('.whatsapp-status');
+        if (hour >= 10 && hour < 22) { // Horario de 10 AM a 10 PM
+          if(statusElement.classList.contains('offline')) {
+              statusElement.classList.replace('offline', 'online');
+          } else {
+              statusElement.classList.add('online');
+          }
+        } else {
+          if(statusElement.classList.contains('online')) {
+              statusElement.classList.replace('online', 'offline');
+          } else {
+              statusElement.classList.add('offline');
+          }
+        }
+      }
+
+      updateWhatsAppStatus();
+      setInterval(updateWhatsAppStatus, 60000); 
+    });
+  </script>
+</body>
+</html>
